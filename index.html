@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>線状降水帯パズル</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: #fce7f3; /* 背景を明るいピンクに変更 */
+            color: #4c0519; /* 文字色を濃いベリーピンクに変更 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        h1 {
+            font-size: 1.6rem;
+            margin-bottom: 5px;
+            color: #9d174d; /* タイトルを深みのあるピンクに */
+            text-shadow: 1px 1px 0px #ffffff;
+        }
+        p {
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+        #game-board {
+            width: 300px;
+            height: 300px;
+            position: relative;
+            background-color: #0f172a; /* レーダー画面の背景は黒のまま（コントラスト用） */
+            border: 4px solid #9d174d; /* ゲーム盤の枠線をピンクに変更 */
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(157, 23, 77, 0.4);
+            overflow: hidden;
+        }
+        .tile {
+            width: 94px; /* 100pxから縮小して、ピース同士の隙間（分かれている感）を作ります */
+            height: 94px;
+            position: absolute;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="%230f172a"/><path d="M70 50 Q 150 100 120 230 Q 80 250 50 150 Z" fill="%23334155"/><path d="M30 180 L250 80" stroke="%2322c55e" stroke-width="45" opacity="0.7" stroke-linecap="round"/><path d="M50 170 L230 90" stroke="%23eab308" stroke-width="25" opacity="0.8" stroke-linecap="round"/><path d="M70 160 L200 100" stroke="%23ef4444" stroke-width="10" opacity="1" stroke-linecap="round"/><text x="150" y="270" fill="%23ffffff" font-size="22" font-family="sans-serif" text-anchor="middle" font-weight="bold" letter-spacing="2">線状降水帯</text><circle cx="260" cy="40" r="15" fill="none" stroke="%2394a3b8" stroke-width="2"/><circle cx="260" cy="40" r="5" fill="%2394a3b8"/></svg>');
+            background-size: 300px 300px;
+            border-radius: 8px; /* 角を丸くして独立したピース感を強調 */
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2), 0 4px 6px rgba(0, 0, 0, 0.4); /* ピースの立体感を出す影 */
+            cursor: pointer;
+            transition: top 0.2s, left 0.2s;
+        }
+        .tile.empty {
+            background-image: none;
+            background-color: transparent;
+            border: none;
+            box-shadow: none;
+            cursor: default;
+        }
+        #controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            background-color: #db2777; /* ボタンもピンクに統一 */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            box-shadow: 0 4px 6px rgba(219, 39, 119, 0.2);
+        }
+        button:hover {
+            background-color: #be185d;
+        }
+        #message {
+            margin-top: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #be185d;
+            height: 24px;
+        }
+        .reference-image {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .reference-image p {
+            margin-bottom: 5px;
+            color: #9d174d;
+            font-weight: bold;
+        }
+        .reference-image img {
+            width: 120px;
+            height: 120px;
+            border: 2px solid #9d174d;
+            border-radius: 8px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>線状降水帯パズル</h1>
+    <p>ピースをクリックして動かし、気象レーダー図を完成させてください。</p>
+
+    <div id="game-board"></div>
+    <div id="message"></div>
+
+    <div id="controls">
+        <button onclick="initGame()">シャッフルして再スタート</button>
+    </div>
+
+    <div class="reference-image">
+        <p>完成見本</p>
+        <img src='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="%230f172a"/><path d="M70 50 Q 150 100 120 230 Q 80 250 50 150 Z" fill="%23334155"/><path d="M30 180 L250 80" stroke="%2322c55e" stroke-width="45" opacity="0.7" stroke-linecap="round"/><path d="M50 170 L230 90" stroke="%23eab308" stroke-width="25" opacity="0.8" stroke-linecap="round"/><path d="M70 160 L200 100" stroke="%23ef4444" stroke-width="10" opacity="1" stroke-linecap="round"/><text x="150" y="270" fill="%23ffffff" font-size="22" font-family="sans-serif" text-anchor="middle" font-weight="bold" letter-spacing="2">線状降水帯</text><circle cx="260" cy="40" r="15" fill="none" stroke="%2394a3b8" stroke-width="2"/><circle cx="260" cy="40" r="5" fill="%2394a3b8"/></svg>' alt="完成図">
+    </div>
+
+    <script>
+        const boardSize = 3;
+        const tileSize = 100; // 計算用のグリッドサイズ
+        let tiles = [];
+        const board = document.getElementById('game-board');
+        const message = document.getElementById('message');
+
+        function initGame() {
+            tiles = [];
+            board.innerHTML = '';
+            message.textContent = '';
+            
+            for (let i = 0; i < boardSize * boardSize; i++) {
+                tiles.push(i);
+            }
+
+            shuffleTiles();
+            renderBoard();
+        }
+
+        function shuffleTiles() {
+            let emptyIndex = boardSize * boardSize - 1;
+            for (let i = 0; i < 150; i++) {
+                const neighbors = getNeighbors(emptyIndex);
+                const randomNeighbor = neighbors[Math.floor(Math.random() * neighbors.length)];
+                
+                [tiles[emptyIndex], tiles[randomNeighbor]] = [tiles[randomNeighbor], tiles[emptyIndex]];
+                emptyIndex = randomNeighbor;
+            }
+        }
+
+        function getNeighbors(index) {
+            const neighbors = [];
+            const row = Math.floor(index / boardSize);
+            const col = index % boardSize;
+
+            if (row > 0) neighbors.push(index - boardSize);
+            if (row < boardSize - 1) neighbors.push(index + boardSize);
+            if (col > 0) neighbors.push(index - 1);
+            if (col < boardSize - 1) neighbors.push(index + 1);
+
+            return neighbors;
+        }
+
+        function renderBoard() {
+            board.innerHTML = '';
+            for (let i = 0; i < tiles.length; i++) {
+                const tileValue = tiles[i];
+                const tileDiv = document.createElement('div');
+                
+                const currentRow = Math.floor(i / boardSize);
+                const currentCol = i % boardSize;
+                
+                // 隙間をきれいに作るため、座標に「+3px」のオフセットを加えます
+                tileDiv.style.top = `${currentRow * tileSize + 3}px`;
+                tileDiv.style.left = `${currentCol * tileSize + 3}px`;
+                
+                if (tileValue === boardSize * boardSize - 1) {
+                    tileDiv.className = 'tile empty';
+                } else {
+                    tileDiv.className = 'tile';
+                    const originalRow = Math.floor(tileValue / boardSize);
+                    const originalCol = tileValue % boardSize;
+                    tileDiv.style.backgroundPosition = `-${originalCol * tileSize}px -${originalRow * tileSize}px`;
+                    
+                    tileDiv.onclick = () => moveTile(i);
+                }
+                
+                board.appendChild(tileDiv);
+            }
+        }
+
+        function moveTile(index) {
+            const emptyIndex = tiles.indexOf(boardSize * boardSize - 1);
+            const neighbors = getNeighbors(emptyIndex);
+
+            if (neighbors.includes(index)) {
+                [tiles[emptyIndex], tiles[index]] = [tiles[index], tiles[emptyIndex]];
+                renderBoard();
+                checkWin();
+            }
+        }
+
+        function checkWin() {
+            let isWin = true;
+            for (let i = 0; i < tiles.length; i++) {
+                if (tiles[i] !== i) {
+                    isWin = false;
+                    break;
+                }
+            }
+            if (isWin) {
+                message.textContent = 'クリア！線状降水帯が発生しました！';
+            }
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
